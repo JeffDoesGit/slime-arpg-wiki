@@ -8,7 +8,7 @@ Every push to `main` becomes a build, and a collaborator's PC fetches the newest
 
 ## What you see when you play
 
-- **`SlimeLauncher.cmd`** in a folder of your own. Double-click: a console window says which build is newest, which is installed, downloads if they differ (about 1.7 GB, with curl's own progress line), then starts the game playing alone. `SlimeLauncher.cmd 100.72.164.1` does the same and joins that host.
+- **`SlimeLauncher.cmd`** in a folder of your own. Double-click: a console window says which build is newest, which is installed, downloads if they differ (3.24 GB for `live/2026-11-25-5e3faeb`, with curl's own progress line; see "Disk space"), then starts the game playing alone. `SlimeLauncher.cmd 100.72.164.1` does the same and joins that host.
 - **The first start** asks for a GitHub token unless the GitHub CLI is signed in on that PC, in which case it takes the CLI's token and asks nothing. The token is kept encrypted for your Windows account under `%LOCALAPPDATA%\SandboxARPG\Launcher`.
 - **The game** always runs with `-SaveToUserDir`: your saves, config and the game's log live under `%LOCALAPPDATA%\SandboxARPG\Saved`, outside the build, so an update never touches them. The game's log is `%LOCALAPPDATA%\SandboxARPG\Launcher\game.log`; the launcher's own is `launcher.log` beside it.
 - **An older build back**: `SlimeLauncher.cmd -Pin live/<date>-<sha7>` runs that build and keeps running it until `-Unpin`. One previous build is kept beside the installed one as `Windows.previous`.
@@ -31,10 +31,32 @@ Three quick merges build once: the job cancels an older run in progress. A merge
 
 1. Reads the newest release tagged `live/*` through the GitHub API (or the pinned tag). The repository is private, so the request carries the token.
 2. Compares the tag with `installed.json` beside the game. Same tag: starts the game.
-3. Downloads `manifest.json`, then each part with `curl.exe` (resumable; `--retry 3`), checks each part's sha256 against the manifest (a hand-made release without a manifest is installed with a warning), joins numbered parts by concatenation, extracts with `tar.exe` (a 7-Zip archive from the old hand-made path extracts with 7-Zip when installed).
+3. Checks the free space on the install drive and stops if the build will not fit (see "Disk space"). Then downloads `manifest.json`, then each part with `curl.exe` (resumable; `--retry 3`), checks each part's sha256 against the manifest (a hand-made release without a manifest is installed with a warning), joins numbered parts by concatenation, extracts with `tar.exe` (a 7-Zip archive from the old hand-made path extracts with 7-Zip when installed).
 4. Swaps: the installed `Windows` becomes `Windows.previous`, the new one takes its place; a failed swap puts the previous back. Writes `installed.json`.
 5. If the release carries a newer launcher, replaces its own files and starts again with the same arguments.
 6. Starts `Windows\SandboxARPG.exe` with the join address if any, `-SaveToUserDir`, `-abslog` to the launcher folder, and whatever `-GameArgs` was given.
+
+## Disk space
+
+*Written 2026-12-09 from `Assert-FreeSpace` and `Install-Release` in `tools/launcher/SlimeLauncher.ps1` (roadmap E-2.323); the figures are those of `tools/launcher/README.md` "Disk space".*
+
+A build weighs 3.24 GB to download and 3.83 GB installed (`live/2026-11-25-5e3faeb`: a 3,479,300,444-byte download that extracted to 4,107,335,294 bytes).
+
+- **When it checks**: at the start of every install, before `manifest.json` or any part is fetched, whichever build was chosen (the server's, a pin or the newest). A start that finds the build already installed, or one with `-NoUpdate`, installs nothing and checks nothing. A `staging` or `next` folder left by an earlier run is removed first, so its space counts as free.
+- **What it checks**: the download is the sum of the sizes GitHub lists for the release's zip or 7z parts (the launcher's own zip is not counted). The space asked for is the download plus the larger of 1.2 times the download and the largest single part. That is the end of the extract: the joined archive is still in `staging` and the whole new build is in `next`, while `Windows` and `Windows.previous` are both still on disk. The extracted size is not in the release, so it is taken as 1.2 times the download; that build measured 1.18. For that build the launcher asks for 7.13 GB, 2.2 times the download.
+- **Against what**: the free space Windows reports for the drive that holds the install folder, `%LOCALAPPDATA%\SandboxARPG\Game` unless `-InstallDir` moved it. Where the drive's free space cannot be read (a network share), the launcher says `free space on <drive> could not be read; not checked` and goes on.
+- **With enough**: one line, `<free> GB free on <drive>, <needed> GB needed`, and the install goes on as before.
+- **With too little**: the launcher prints the message below, downloads nothing, creates no `staging` or `next` folder and exits with code 6. The installed build is left as it was.
+
+```
+Not enough free space to install <tag> on <drive>
+  needed: <n> GB (<n> GB download, then about <n> GB once extracted, both on disk at once)
+  free:   <n> GB
+Nothing was downloaded. Free some space on <drive>, or install on a roomier drive (remembered from then on):
+  SlimeLauncher.cmd -InstallDir "D:\Games\SandboxARPG"
+```
+
+A download, a hash check or an extract that fails after the check removes `staging` and `next` before the launcher stops, so nothing is left to clear by hand. Once installed, the game and the kept previous build take about 7.7 GB together.
 
 ## What is settled and what is not
 

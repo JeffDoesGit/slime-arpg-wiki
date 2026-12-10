@@ -10,7 +10,7 @@ The stash opens as a panel on the right of the view in the gem bench's and the s
 
 1. **The title**, "STASH", and the close button in its top right corner.
 2. **A hint**: "Drag or Ctrl + click an item to move it between your bag and the stash."
-3. **One sunk well of 80 cells**, 8 rows of 10, the bag's cells exactly: soul copies first (the soul's orb, its stage in gold, the copies from two), then fragment rows (the dimmed orb with "2/3"), then bench item stacks (the Etching Needle, the Expanding Lattice and the Polishing Wheel with their counts), then gems (the stone, its tier and its rarity frame). Every tooltip is the bag's.
+3. **One sunk well of 80 cells**, 8 rows of 10, the bag's cells exactly: soul copies first (the soul's orb, its stage in gold, the copies from two), then fragment rows (the dimmed orb with "2/3"), then bench item stacks (the Etching Needle, the Expanding Lattice and the Polishing Wheel with their counts), then gems (the stone, its tier and its rarity frame). Every tooltip is the bag's. Since E-3.32 (Jon's cards of 2026-12-10) every cell, empty ones too, draws the filled cells' one-pixel dark line round a lighter sunk field, so the well reads as a grid; items are still placed by the stash, not by the cell. While an item is dragged, the cell under the pointer lights gold where letting go would move it and red where the drop would be refused, by the drop's own rule (`USoulItemCell::EvaluateCellDrop`), so the light and the drop never disagree.
 4. **A count** under the well: the cells in use of the stash's 80, "12 / 80".
 
 **Moving things.** While the stash is open, drag a cell from your bag onto any cell of the stash, or from the stash onto any cell of your bag; or hold Ctrl and left click:
@@ -57,7 +57,7 @@ Compiled out of Shipping.
 - `Slime.Stash.Screen open|close|show`: opens the stash screen at the chest in reach (then the walk-away rule holds) or with no chest (then it never closes for distance), closes it, or logs its cells.
 - `Slime.Stash.Chest spawn|hover|click`: until a chest is placed in the map, spawns one (the engine's cube) 200 uu in front of the local pawn on this machine, moves the cursor onto it so the HUD's own hover pass lights it, or left clicks it so the pawn's own press walks in and opens the stash.
 - `Slime.Stash.Click bag:N|stash:N [plain]`: one Ctrl and left click (or a plain one) on the bag's Nth grid cell or the stash's Nth cell, sent through Slate as a real click, so the cells' own handlers answer it. A script proves the screen's path with it, not only the component's.
-- `Slime.Stash.Drag bag:N|stash:N bag:N|stash:N`: one left-button drag from the first cell to the second through Slate (press, a move in steps, release), answered by the cells' own drag and drop handlers; the log line says whether a drag was under way before the release.
+- `Slime.Stash.Drag bag:N|stash:N bag:N|stash:N`: one left-button drag from the first cell to the second through Slate (press, a move in steps, release), answered by the cells' own drag and drop handlers; the log line says whether a drag was under way before the release. `hold` as a third word stops before the release (a frame then shows the drag light, E-3.32); `Slime.Stash.Drag release` lets go there.
 
 ## What is placeholder or open
 
